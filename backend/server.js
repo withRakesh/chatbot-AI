@@ -15,43 +15,36 @@ app.get("/", (req, res) => {
   res.send("Ollama Chatbot Backend is running!");
 });
 
-// Chat API
-app.post("/api/chat", async (req, res) => {
-  try {
-    const { messages } = req.body;
+ 
+const OLLAMA_BASE_URL =
+  process.env.OLLAMA_BASE_URL || "http://localhost:11434/api";
 
-    if (!Array.isArray(messages) || messages.length === 0) {
-      return res.status(400).json({
-        error: "Messages are required"
-      });
-    }
+const OLLAMA_MODEL =
+  process.env.OLLAMA_MODEL || "llama3.2";
 
-    const response = await axios.post(
-      "http://localhost:11434/api/chat",
-      {
-        model: "llama3.2",
-        messages: messages,
-        stream: false
-      }
-    );
+const ollamaHeaders = {};
 
-    res.json({
-      reply: response.data.message.content
-    });
+if (process.env.OLLAMA_API_KEY) {
+  ollamaHeaders.Authorization =
+    `Bearer ${process.env.OLLAMA_API_KEY}`;
+}
 
-  } catch (error) {
-    console.error("Ollama Error:", error.message);
-
-    res.status(500).json({
-      error: "Failed to generate AI response"
-    });
+// Inside your existing /api/chat route:
+const response = await axios.post(
+  `${OLLAMA_BASE_URL}/chat`,
+  {
+    model: OLLAMA_MODEL,
+    messages: messages,
+    stream: false
+  },
+  {
+    headers: ollamaHeaders
   }
-});
+);
 
-// Start server
+
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
   console.log(`Server running on port ${PORT}`);
 });
-    
